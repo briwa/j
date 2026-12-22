@@ -7,6 +7,8 @@ interface Props {
   wide?: boolean;
 }
 const { title, wide = false } = Astro.props;
+// Set SITE_NAME in .env, or in the build's environment, to change it.
+const siteName = import.meta.env.SITE_NAME || 'j';
 // Cloudflare Access's own sign-out. In dev there's no sign-in, so nothing to sign out of.
 const signOut = !import.meta.env.DEV;
 
@@ -14,6 +16,7 @@ const here = Astro.url.pathname.replace(/\/$/, '') || '/';
 const nav = [
   { href: '/search', label: 'Search', icon: 'search' },
   { href: '/archive', label: 'Archive', icon: 'archive' },
+  { href: '/random', label: 'Random entry', icon: 'dice' },
   { href: '/posts/new', label: 'New entry', icon: 'file' },
 ] as const;
 ---
@@ -24,12 +27,12 @@ const nav = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>{title ? `${title} · Journal` : 'Journal'}</title>
+    <title>{title ? `${title} · ${siteName}` : siteName}</title>
   </head>
   <body>
     <!-- The header is the same width on every page; only the content under it varies. -->
     <header class="site">
-      <a class="brand" href="/">Journal</a>
+      <a class="brand" href="/">{siteName}</a>
       <nav>
         {nav.map((item) => (
           <a href={item.href} title={item.label} aria-label={item.label} aria-current={here === item.href ? 'page' : undefined}>

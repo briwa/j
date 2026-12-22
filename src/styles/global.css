@@ -129,6 +129,7 @@ main { padding-bottom: 5rem; }
   overflow: hidden;
   mask-image: linear-gradient(to bottom, #000 65%, transparent);
 }
+.card .title + .excerpt { padding-top: 0.75rem; }
 .card.photo .day,
 .card.photo .title {
   position: absolute;
@@ -185,7 +186,7 @@ main { padding-bottom: 5rem; }
 .prevnext a { text-decoration: none; display: block; }
 .prevnext a:hover strong { text-decoration: underline; }
 .prevnext small { display: block; font: 0.75rem var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
-.prevnext .next { text-align: right; grid-column: 2; }
+.prevnext .older { text-align: right; grid-column: 2; }
 
 /* Editor */
 

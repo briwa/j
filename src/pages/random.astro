@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+import { getPosts } from '../lib/posts';
+
+// The site is static, so the pick happens in the browser, from the ids listed here.
+const ids = (await getPosts()).map((p) => p.id);
+---
+
+<Base title="Random entry">
+  <p class="empty" data-random={JSON.stringify(ids)}>
+    {ids.length ? <noscript>Picking a random entry needs JavaScript.</noscript> : 'Nothing here yet.'}
+  </p>
+</Base>
+
+<script>
+  const ids: string[] = JSON.parse(document.querySelector<HTMLElement>('[data-random]')!.dataset.random!);
+  // Not the entry you came from, unless it's the only one.
+  const from = document.referrer && new URL(document.referrer).pathname.replace(/\/$/, '');
+  const others = ids.filter((id) => `/posts/${id}` !== from);
+  const pool = others.length ? others : ids;
+  // replace, so Back returns to where the dice was clicked.
+  if (pool.length) location.replace(`/posts/${pool[Math.floor(Math.random() * pool.length)]}`);
+</script>

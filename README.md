@@ -13,12 +13,17 @@ git pull upstream main
 
 Point `GITHUB_REPO` in `wrangler.jsonc` at that private repo, and deploy from it.
 
+## Site name
+
+The name in the header and the browser tab is `j`. To change it, set `SITE_NAME` where the site is built: in `.env` locally (`SITE_NAME="My journal"`), and as a build variable in Workers Builds when deployed.
+
 ## Pages
 
 - `/`: entries as a gallery, newest first, one section per month. It loads more as you scroll (`/page/2`, `/page/3`… without JS).
 - `/search`: full-text search over every entry, using [Pagefind](https://pagefind.app). `npm run build` writes the index into `dist/pagefind/`. `npm run dev` serves the last build's index, so in dev, entries written since then won't show up until you build again.
 - `/archive`: every month, linked to the place in the gallery where it starts.
-- `/posts/<id>`: one entry, with prev/next links (prev is the day before). Keys: `←` `→` step through entries, `e` edits.
+- `/posts/<id>`: one entry, with next/prev links in the same order as the gallery (next, on the left, is the newer entry; prev, on the right, the older one). Keys: `←` `→` follow them, `e` edits.
+- `/random`: goes to a random entry (the dice in the header).
 - `/posts/<id>/edit`, `/posts/new`: the editor.
 
 ## Entries

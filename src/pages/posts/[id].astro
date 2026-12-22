@@ -6,21 +6,21 @@ import { getPosts, longDate } from '../../lib/posts';
 
 export async function getStaticPaths() {
   const posts = await getPosts();
-  // Newest first in the list; prev is the day before, next the day after.
+  // Newest first in the list; so newer is the one before it, older the one after.
   return posts.map((post, i) => ({
     params: { id: post.id },
-    props: { post, prev: posts[i + 1], next: posts[i - 1] },
+    props: { post, newer: posts[i - 1], older: posts[i + 1] },
   }));
 }
 
-const { post, prev, next } = Astro.props;
+const { post, newer, older } = Astro.props;
 const { Content } = await render(post.entry);
 const date = longDate(post.date);
 const label = (p: typeof post) => p.title ?? longDate(p.date);
 ---
 
 <Base title={post.title ?? date}>
-  <!-- Pagefind indexes only this: the entry, not the header or the prev/next links. -->
+  <!-- Pagefind indexes only this: the entry, not the header or the newer/older links. -->
   <article data-pagefind-body>
     <span hidden data-pagefind-meta={`date:${date}`}></span>
     <header class="post-head">
@@ -38,22 +38,22 @@ const label = (p: typeof post) => p.title ?? longDate(p.date);
   </article>
 
   <nav class="prevnext">
-    {prev && (
-      <a class="prev" href={`/posts/${prev.id}`} data-key="ArrowLeft">
-        <small>← Prev</small>
-        <strong>{label(prev)}</strong>
+    {newer && (
+      <a class="newer" href={`/posts/${newer.id}`} data-key="ArrowLeft">
+        <small>← Next</small>
+        <strong>{label(newer)}</strong>
       </a>
     )}
-    {next && (
-      <a class="next" href={`/posts/${next.id}`} data-key="ArrowRight">
-        <small>Next →</small>
-        <strong>{label(next)}</strong>
+    {older && (
+      <a class="older" href={`/posts/${older.id}`} data-key="ArrowRight">
+        <small>Prev →</small>
+        <strong>{label(older)}</strong>
       </a>
     )}
   </nav>
 
   <script>
-    // ← and → step through entries; e edits.
+    // ← goes to the newer entry, → to the older one; e edits.
     document.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
       if ((e.target as HTMLElement).closest('input, textarea, [contenteditable]')) return;
