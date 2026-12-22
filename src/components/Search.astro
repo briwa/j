@@ -1,0 +1,172 @@
+---
+import Icon from './Icon.astro';
+---
+
+<dialog class="spotlight" aria-label="Search entries">
+  <div class="field">
+    <Icon name="search" />
+    <input
+      type="text"
+      placeholder="Search entries…"
+      aria-label="Search entries"
+      role="combobox"
+      aria-autocomplete="list"
+      aria-expanded="false"
+      aria-controls="search-results"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      enterkeyhint="go"
+    />
+  </div>
+  <p class="count ui muted" role="status"></p>
+  <div class="results" id="search-results" role="listbox" aria-label="Results"></div>
+</dialog>
+
+<script>
+  // Pagefind's index is written into dist/ at build time (`pagefind --site dist`); `astro dev`
+  // serves the last build's (dev/api.mjs), so in dev, entries since then aren't found. It's
+  // loaded the first time the search is opened. Results are by relevance.
+  type Result = { data: () => Promise<{ url: string; excerpt: string; meta: { title?: string; date?: string } }> };
+  type Pagefind = {
+    init: () => Promise<void>;
+    debouncedSearch: (q: string, opts?: object, ms?: number) => Promise<{ results: Result[] } | null>;
+  };
+
+  const PAGE = 20;
+  const dialog = document.querySelector<HTMLDialogElement>('.spotlight')!;
+  const input = dialog.querySelector('input')!;
+  const count = dialog.querySelector<HTMLElement>('.count')!;
+  const list = dialog.querySelector<HTMLElement>('.results')!;
+
+  let pagefind: Promise<Pagefind> | undefined;
+  let results: Result[] = [];
+  let shown = 0;
+  let loading = false;
+  /** Goes up with every keystroke, so a slower, earlier search can't overwrite a later one. */
+  let latest = 0;
+  let active: HTMLElement | undefined;
+
+  const escape = (s: string) => s.replace(/[&<>"]/g, (c) => `&${{ '&': 'amp', '<': 'lt', '>': 'gt', '"': 'quot' }[c]};`);
+
+  async function load(): Promise<Pagefind> {
+    const url = '/pagefind/pagefind.js';
+    const module: Pagefind = await import(/* @vite-ignore */ url);
+    await module.init();
+    return module;
+  }
+
+  function select(option: HTMLElement | undefined, scroll = true) {
+    active?.setAttribute('aria-selected', 'false');
+    active = option;
+    if (!option) return input.removeAttribute('aria-activedescendant');
+    option.setAttribute('aria-selected', 'true');
+    input.setAttribute('aria-activedescendant', option.id);
+    if (scroll) option.scrollIntoView({ block: 'nearest' });
+  }
+
+  async function show(run: number) {
+    if (loading || shown >= results.length) return;
+    loading = true;
+    try {
+      const page = await Promise.all(results.slice(shown, shown + PAGE).map((r) => r.data()));
+      if (run !== latest) return;
+      for (const d of page) {
+        const a = document.createElement('a');
+        a.href = d.url;
+        a.id = `search-result-${list.children.length}`;
+        a.tabIndex = -1;
+        a.setAttribute('role', 'option');
+        a.setAttribute('aria-selected', 'false');
+        const { title, date } = d.meta;
+        // The excerpt is Pagefind's: page text, escaped, with <mark> around the matches.
+        a.innerHTML =
+          (date && date !== title ? `<small>${escape(date)}</small>` : '') +
+          `<strong>${escape(title ?? d.url)}</strong><span class="text">${d.excerpt}</span>`;
+        list.append(a);
+      }
+      shown += page.length;
+      input.setAttribute('aria-expanded', String(shown > 0));
+      if (!active) select(list.firstElementChild as HTMLElement);
+    } finally {
+      // A newer search has its own load going.
+      if (run === latest) loading = false;
+    }
+  }
+
+  async function run() {
+    const current = ++latest;
+    const q = input.value.trim();
+    let found: Result[] = [];
+    if (q) {
+      try {
+        const search = await (await (pagefind ??= load())).debouncedSearch(q, {}, 150);
+        if (!search || current !== latest) return; // superseded by a later keystroke
+        found = search.results;
+      } catch {
+        pagefind = undefined;
+        if (current === latest) count.textContent = 'No search index yet: run npm run build once.';
+        return;
+      }
+    }
+    results = found;
+    shown = 0;
+    loading = false;
+    select(undefined);
+    list.replaceChildren();
+    list.scrollTop = 0;
+    input.setAttribute('aria-expanded', 'false');
+    count.textContent = q ? `${found.length} ${found.length === 1 ? 'entry' : 'entries'}` : '';
+    await show(current);
+  }
+
+  function open() {
+    if (dialog.open) return;
+    dialog.showModal();
+    input.focus();
+    input.select();
+    // Ready by the time there's something to look for; a failure is reported by the search.
+    pagefind ??= load();
+    pagefind.catch(() => (pagefind = undefined));
+  }
+
+  input.addEventListener('input', run);
+  list.addEventListener('scroll', () => {
+    if (list.scrollTop + list.clientHeight > list.scrollHeight - 200) show(latest);
+  });
+  // pointermove, not pointerover: results scrolling under a still pointer shouldn't be picked.
+  list.addEventListener('pointermove', (e) => {
+    const option = (e.target as HTMLElement).closest('a');
+    if (option && option !== active) select(option, false);
+  });
+  // The panel fills the dialog, so a press on the dialog itself is on the backdrop.
+  dialog.addEventListener('mousedown', (e) => {
+    if (e.target === dialog) dialog.close();
+  });
+
+  dialog.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    // The page's own keys (← → e on an entry) are not for now.
+    e.stopPropagation();
+    if (e.isComposing) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const to = e.key === 'ArrowDown' ? active?.nextElementSibling : active?.previousElementSibling;
+      if (to) select(to as HTMLElement);
+    } else if (e.key === 'Enter' && active) {
+      e.preventDefault();
+      active.click();
+    }
+  });
+
+  document.querySelector('[data-search-open]')!.addEventListener('click', open);
+  document.addEventListener('keydown', (e) => {
+    const typing = (e.target as HTMLElement).closest('input, textarea, [contenteditable]');
+    const cmdK = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k';
+    const slash = e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !typing;
+    if (!cmdK && !slash) return;
+    e.preventDefault();
+    if (cmdK && dialog.open) dialog.close();
+    else open();
+  });
+</script>

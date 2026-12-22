@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
+import Search from '../components/Search.astro';
 
 interface Props {
   title?: string;
@@ -14,7 +15,6 @@ const signOut = !import.meta.env.DEV;
 
 const here = Astro.url.pathname.replace(/\/$/, '') || '/';
 const nav = [
-  { href: '/search', label: 'Search', icon: 'search' },
   { href: '/archive', label: 'Archive', icon: 'archive' },
   { href: '/random', label: 'Random entry', icon: 'dice' },
   { href: '/posts/new', label: 'New entry', icon: 'file' },
@@ -34,6 +34,9 @@ const nav = [
     <header class="site">
       <a class="brand" href="/">{siteName}</a>
       <nav>
+        <button type="button" data-search-open title="Search (⌘K)" aria-label="Search" aria-haspopup="dialog">
+          <Icon name="search" />
+        </button>
         {nav.map((item) => (
           <a href={item.href} title={item.label} aria-label={item.label} aria-current={here === item.href ? 'page' : undefined}>
             <Icon name={item.icon} />
@@ -49,5 +52,6 @@ const nav = [
     <main class:list={{ wide }}>
       <slot />
     </main>
+    <Search />
   </body>
 </html>

@@ -20,7 +20,7 @@ The name in the header and the browser tab is `j`. To change it, set `SITE_NAME`
 ## Pages
 
 - `/`: entries as a gallery, newest first, one section per month. It loads more as you scroll (`/page/2`, `/page/3`… without JS).
-- `/search`: full-text search over every entry, using [Pagefind](https://pagefind.app). `npm run build` writes the index into `dist/pagefind/`. `npm run dev` serves the last build's index, so in dev, entries written since then won't show up until you build again.
+- Search: the magnifier in the header, `⌘K` or `/` opens a floating search over any page. `↑` `↓` pick a result, `↵` opens it, `esc` closes. Full text of every entry, using [Pagefind](https://pagefind.app). `npm run build` writes the index into `dist/pagefind/`. `npm run dev` serves the last build's index, so in dev, entries written since then won't show up until you build again.
 - `/archive`: every month, linked to the place in the gallery where it starts.
 - `/posts/<id>`: one entry, with next/prev links in the same order as the gallery (next, on the left, is the newer entry; prev, on the right, the older one). Keys: `←` `→` follow them, `e` edits.
 - `/random`: goes to a random entry (the dice in the header).
