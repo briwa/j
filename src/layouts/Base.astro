@@ -1,0 +1,50 @@
+---
+import '../styles/global.css';
+import Icon from '../components/Icon.astro';
+
+interface Props {
+  title?: string;
+  wide?: boolean;
+}
+const { title, wide = false } = Astro.props;
+// Cloudflare Access's own sign-out. In dev there's no sign-in, so nothing to sign out of.
+const signOut = !import.meta.env.DEV;
+
+const here = Astro.url.pathname.replace(/\/$/, '') || '/';
+const nav = [
+  { href: '/search', label: 'Search', icon: 'search' },
+  { href: '/archive', label: 'Archive', icon: 'archive' },
+  { href: '/posts/new', label: 'New entry', icon: 'file' },
+] as const;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>{title ? `${title} · Journal` : 'Journal'}</title>
+  </head>
+  <body>
+    <!-- The header is the same width on every page; only the content under it varies. -->
+    <header class="site">
+      <a class="brand" href="/">Journal</a>
+      <nav>
+        {nav.map((item) => (
+          <a href={item.href} title={item.label} aria-label={item.label} aria-current={here === item.href ? 'page' : undefined}>
+            <Icon name={item.icon} />
+          </a>
+        ))}
+        {signOut && (
+          <a href="/cdn-cgi/access/logout" title="Sign out" aria-label="Sign out">
+            <Icon name="signout" />
+          </a>
+        )}
+      </nav>
+    </header>
+    <main class:list={{ wide }}>
+      <slot />
+    </main>
+  </body>
+</html>

@@ -1,0 +1,10 @@
+---
+import Editor from '../../../components/Editor.astro';
+import { getPosts } from '../../../lib/posts';
+
+export async function getStaticPaths() {
+  return (await getPosts()).map((p) => ({ params: { id: p.id } }));
+}
+---
+
+<Editor id={Astro.params.id} />

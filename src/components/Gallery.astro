@@ -1,0 +1,105 @@
+---
+import { monthCounts, monthLabel, pageHref, weekdayShort, type Post } from '../lib/posts';
+
+interface Props {
+  posts: Post[];
+  /** Every post, for each month's full count. */
+  all: Post[];
+  page: number;
+  pages: number;
+}
+const { posts, all, page, pages } = Astro.props;
+const counts = monthCounts(all);
+
+const months: { month: string; posts: Post[] }[] = [];
+for (const p of posts) {
+  const last = months.at(-1);
+  if (last?.month === p.month) last.posts.push(p);
+  else months.push({ month: p.month, posts: [p] });
+}
+const label = (month: string) => monthLabel(new Date(`${month}-01T00:00:00Z`));
+---
+
+{page > 1 && (
+  <p class="pager ui" style="margin-top:0">
+    <a href={pageHref(page - 1)}>Newer entries</a>
+  </p>
+)}
+
+<div data-gallery>
+  {months.map(({ month, posts }) => (
+    <section class="month" data-month={month} id={`m-${month}`}>
+      <h2 class="month-head">
+        {label(month)}
+        <small>
+          {counts.get(month)} {counts.get(month) === 1 ? 'entry' : 'entries'}
+        </small>
+      </h2>
+      <div class="grid">
+        {posts.map((p) => (
+          <a class:list={['card', { photo: p.thumb }]} href={`/posts/${p.id}`} title={p.title}>
+            {p.thumb && <img src={p.thumb} alt="" loading="lazy" decoding="async" />}
+            <span class="day">
+              <b>{p.date.getUTCDate()}</b> {weekdayShort(p.date)}
+            </span>
+            {p.title && <span class="title">{p.title}</span>}
+            {!p.thumb && p.excerpt && <p class="excerpt">{p.excerpt}</p>}
+          </a>
+        ))}
+      </div>
+    </section>
+  ))}
+</div>
+
+{page < pages && (
+  <p class="pager ui" data-more>
+    <a href={pageHref(page + 1)}>Older entries</a>
+  </p>
+)}
+
+<script>
+  // Infinite scroll: fetch the next page's HTML and move its months in. A month split across
+  // two pages is joined under the header already shown. Without JS, the link still works.
+  const gallery = document.querySelector('[data-gallery]')!;
+  let loading = false;
+
+  async function more(pager: Element) {
+    const link = pager.querySelector('a');
+    if (!link || loading) return;
+    loading = true;
+    try {
+      const html = await (await fetch(link.href)).text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      for (const section of doc.querySelectorAll<HTMLElement>('[data-gallery] > .month')) {
+        const last = gallery.lastElementChild as HTMLElement | null;
+        if (last?.dataset.month === section.dataset.month) {
+          last.querySelector('.grid')!.append(...section.querySelector('.grid')!.children);
+        } else {
+          gallery.append(document.adoptNode(section));
+        }
+      }
+      const next = doc.querySelector('[data-more]');
+      if (next) {
+        pager.replaceWith(document.adoptNode(next));
+        observer.observe(document.querySelector('[data-more]')!);
+      } else {
+        pager.remove();
+      }
+    } finally {
+      loading = false;
+    }
+  }
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        observer.unobserve(e.target);
+        more(e.target).catch(() => observer.observe(e.target));
+      }
+    },
+    { rootMargin: '800px 0px' },
+  );
+  const pager = document.querySelector('[data-more]');
+  if (pager) observer.observe(pager);
+</script>

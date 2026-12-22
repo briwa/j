@@ -1,0 +1,26 @@
+{
+  // The built site as static assets, plus worker/index.js for /api/*. Private: turn on
+  // Cloudflare Access for the workers.dev address (Settings → Domains & Routes), which puts
+  // every request, /api/* included, behind your sign-in. The Worker relies on that alone. Workers Builds: build `npm run build`, deploy `npx wrangler deploy`.
+  "name": "j",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  // Served on <name>.<subdomain>.workers.dev; no preview URLs, which would be more addresses
+  // to keep behind Access.
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
+    "not_found_handling": "404-page"
+  },
+  "vars": {
+    // The repo entries are committed to, as owner/name, and its branch. Each save is one
+    // commit there, which deploys.
+    "GITHUB_REPO": "owner/repo",
+    "GITHUB_BRANCH": "main"
+  }
+  // Secret, set with `npx wrangler secret put GITHUB_TOKEN` (or in the dashboard): a
+  // fine-grained token for GITHUB_REPO only, with Contents: read and write.
+}

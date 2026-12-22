@@ -1,0 +1,38 @@
+---
+import Base from '../layouts/Base.astro';
+import { getPosts, monthCounts, monthLabel, pageHref, PAGE_SIZE } from '../lib/posts';
+
+// Every month, linked to the gallery page its newest entry is on.
+const all = await getPosts();
+const counts = monthCounts(all);
+const years = new Map<string, { month: string; href: string; count: number }[]>();
+all.forEach((p, i) => {
+  if (i > 0 && all[i - 1].month === p.month) return;
+  const year = p.month.slice(0, 4);
+  if (!years.has(year)) years.set(year, []);
+  years.get(year)!.push({
+    month: p.month,
+    href: `${pageHref(Math.floor(i / PAGE_SIZE) + 1)}#m-${p.month}`,
+    count: counts.get(p.month)!,
+  });
+});
+const name = (month: string) => monthLabel(new Date(`${month}-01T00:00:00Z`)).split(' ')[0];
+---
+
+<Base title="Archive">
+  <div class="archive">
+    {[...years].map(([year, months]) => (
+      <section>
+        <h2>{year}</h2>
+        <ul>
+          {months.map((m) => (
+            <li>
+              <a href={m.href}>{name(m.month)}</a> <span class="muted ui">{m.count}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+    {!all.length && <p class="empty">Nothing here yet.</p>}
+  </div>
+</Base>

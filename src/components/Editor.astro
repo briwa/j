@@ -1,0 +1,37 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from './Icon.astro';
+
+interface Props {
+  /** The entry's id, or nothing for a new one. */
+  id?: string;
+}
+const { id } = Astro.props;
+---
+
+<Base title={id ? `Edit ${id}` : 'New entry'}>
+  <div class="editor" data-editor data-id={id ?? ''}>
+    <div class="editor-bar">
+      <input class="id" type="text" aria-label="Date (the entry's id)" title="The entry's date, YYYY-MM-DD; a second that day: YYYY-MM-DD-2" spellcheck="false" disabled />
+      <span class="status" role="status">Loading…</span>
+      <button type="button" class="icon-button" data-image title="Add images (or paste / drop them into the text)" aria-label="Add images">
+        <Icon name="image" />
+      </button>
+      <input type="file" accept="image/*" multiple hidden />
+      <button type="button" class="icon-button danger" data-delete hidden title="Delete entry" aria-label="Delete entry">
+        <Icon name="trash" />
+      </button>
+      <button type="button" class="icon-button primary" data-save disabled title="Save (⌘S)" aria-label="Save">
+        <Icon name="save" />
+      </button>
+    </div>
+
+    <input class="title" type="text" placeholder="Title" aria-label="Title" spellcheck="true" autocomplete="off" disabled />
+    <textarea spellcheck="true" placeholder="Write…" aria-label="Text" disabled></textarea>
+
+  </div>
+</Base>
+
+<script>
+  import './../scripts/editor';
+</script>

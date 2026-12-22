@@ -1,0 +1,19 @@
+---
+import Base from '../../layouts/Base.astro';
+import Gallery from '../../components/Gallery.astro';
+import { getPosts, PAGE_SIZE } from '../../lib/posts';
+
+// Page 1 is the home page; these are 2 onwards, fetched by its infinite scroll.
+export async function getStaticPaths() {
+  const pages = Math.ceil((await getPosts()).length / PAGE_SIZE);
+  return Array.from({ length: Math.max(0, pages - 1) }, (_, i) => ({ params: { n: String(i + 2) } }));
+}
+
+const page = Number(Astro.params.n);
+const all = await getPosts();
+const pages = Math.ceil(all.length / PAGE_SIZE);
+---
+
+<Base wide title={`Page ${page}`}>
+  <Gallery posts={all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)} all={all} page={page} pages={pages} />
+</Base>
