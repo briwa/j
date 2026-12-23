@@ -72,6 +72,29 @@ header.site nav a[aria-current='page'] { color: var(--ink); background: var(--ca
 
 main { padding-bottom: 5rem; }
 
+/* Just outside the text's right edge (half of main's width, the button's and a gap), in the upper
+   third of the window, where one reads; or in the window's corner where there's no room for that. */
+.to-top {
+  --half: 20rem;
+  position: fixed;
+  right: max(1rem + env(safe-area-inset-right), 50% - var(--half) - 3.5rem);
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--muted);
+}
+main.wide ~ .to-top { --half: 34rem; }
+@media (min-width: 49rem) { main:not(.wide) ~ .to-top { top: 30%; bottom: auto; } }
+@media (min-width: 77rem) { main.wide ~ .to-top { top: 30%; bottom: auto; } }
+.to-top:hover { color: var(--ink); }
+.to-top[hidden] { display: none; }
+
 .muted { color: var(--muted); }
 .ui { font-family: var(--sans); font-size: 0.875rem; }
 
@@ -206,10 +229,50 @@ main { padding-bottom: 5rem; }
   border-bottom: 1px solid var(--line);
   font: 0.875rem var(--sans);
 }
-.editor-bar .id { font-weight: 600; }
-.editor-bar input.id { font: inherit; font-weight: 600; width: 11rem; }
-.editor-bar .status { flex: 1; color: var(--muted); min-width: 8rem; }
-.editor-bar .status.error { color: #c0392b; }
+.editor-bar .date { margin-right: auto; padding: 0.35rem 0; border: 0; background: none; font-weight: 600; }
+.editor-bar .date:not(:disabled):hover { color: var(--accent); }
+
+.calendar {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 0.8125rem var(--sans);
+}
+.calendar .head { display: flex; align-items: center; justify-content: space-between; color: var(--muted); }
+.calendar .week, .calendar .days { display: grid; grid-template-columns: repeat(7, 2rem); }
+.calendar .week { color: var(--muted); font-size: 0.6875rem; line-height: 1.75rem; text-align: center; }
+.calendar button { width: 2rem; height: 2rem; padding: 0; border: 0; background: none; font: inherit; font-variant-numeric: tabular-nums; }
+.calendar button:not([aria-pressed]):hover { background: var(--card); }
+.calendar [aria-current] { color: var(--accent); font-weight: 600; }
+.calendar [aria-pressed='true'] { background: var(--ink); color: var(--bg); }
+
+/* What the editor has to say: a toast, there only while it has text. It floats at the
+   top of the window, clear of the title; a click dismisses it. */
+.editor .status {
+  position: fixed;
+  top: calc(1rem + env(safe-area-inset-top));
+  inset-inline: 0;
+  width: fit-content;
+  max-width: min(24rem, 100vw - 2rem);
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+  font: 0.8125rem/1.45 var(--sans);
+}
+.editor .status:not(:empty) {
+  padding: 0.7rem 1.1rem;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--bg);
+  cursor: pointer;
+  animation: toast 0.2s ease-out;
+}
+.editor .status.error:not(:empty) { background: #c0392b; color: #fff; }
+@keyframes toast { from { opacity: 0; } }
 
 button, .button {
   font: 0.875rem var(--sans);
