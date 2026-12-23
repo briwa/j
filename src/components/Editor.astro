@@ -12,7 +12,16 @@ const { id } = Astro.props;
 <Base title={id ? `Edit ${id}` : 'New entry'}>
   <div class="editor" data-editor data-id={id ?? ''}>
     <div class="editor-bar">
-      <input class="id" type="text" aria-label="Date (the entry's id)" title="The entry's date, YYYY-MM-DD; a second that day: YYYY-MM-DD-2" spellcheck="false" disabled />
+      <button type="button" class="date" popovertarget="calendar" title="Change the date" disabled></button>
+      <div class="calendar" id="calendar" popover role="dialog" aria-label="Pick a date">
+        <div class="head">
+          <button type="button" class="prev" aria-label="Previous month">‹</button>
+          <span class="label" aria-live="polite"></span>
+          <button type="button" class="next" aria-label="Next month">›</button>
+        </div>
+        <div class="week" aria-hidden="true">{[...'MTWTFSS'].map((d) => <span>{d}</span>)}</div>
+        <div class="days"></div>
+      </div>
       <span class="status" role="status">Loading…</span>
       <button type="button" class="icon-button" data-image title="Add images (or paste / drop them into the text)" aria-label="Add images">
         <Icon name="image" />

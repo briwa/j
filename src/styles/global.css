@@ -206,8 +206,27 @@ main { padding-bottom: 5rem; }
   border-bottom: 1px solid var(--line);
   font: 0.875rem var(--sans);
 }
-.editor-bar .id { font-weight: 600; }
-.editor-bar input.id { font: inherit; font-weight: 600; width: 11rem; }
+.editor-bar .date { padding: 0.35rem 0; border: 0; background: none; font-weight: 600; }
+.editor-bar .date:not(:disabled):hover { color: var(--accent); }
+
+.calendar {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 0.8125rem var(--sans);
+}
+.calendar .head { display: flex; align-items: center; justify-content: space-between; color: var(--muted); }
+.calendar .week, .calendar .days { display: grid; grid-template-columns: repeat(7, 2rem); }
+.calendar .week { color: var(--muted); font-size: 0.6875rem; line-height: 1.75rem; text-align: center; }
+.calendar button { width: 2rem; height: 2rem; padding: 0; border: 0; background: none; font: inherit; font-variant-numeric: tabular-nums; }
+.calendar button:not([aria-pressed]):hover { background: var(--card); }
+.calendar [aria-current] { color: var(--accent); font-weight: 600; }
+.calendar [aria-pressed='true'] { background: var(--ink); color: var(--bg); }
 .editor-bar .status { flex: 1; color: var(--muted); min-width: 8rem; }
 .editor-bar .status.error { color: #c0392b; }
 

@@ -1,3 +1,4 @@
+import { calendar } from './calendar';
 import { dateOfId, join, split } from './frontmatter';
 import { baseName, prepareImage, shortHash } from './image';
 import { api, StoreError, toBase64, type Image } from './store';
@@ -6,7 +7,7 @@ const root = document.querySelector<HTMLElement>('[data-editor]')!;
 const titleInput = root.querySelector<HTMLInputElement>('input.title')!;
 const textarea = root.querySelector('textarea')!;
 const statusEl = root.querySelector<HTMLElement>('.status')!;
-const idInput = root.querySelector<HTMLInputElement>('input.id')!;
+const dateBtn = root.querySelector<HTMLButtonElement>('button.date')!;
 const saveBtn = root.querySelector<HTMLButtonElement>('[data-save]')!;
 const deleteBtn = root.querySelector<HTMLButtonElement>('[data-delete]')!;
 const imageBtn = root.querySelector<HTMLButtonElement>('[data-image]')!;
@@ -14,9 +15,11 @@ const fileInput = root.querySelector<HTMLInputElement>('input[type=file]')!;
 
 const ID = /^\d{4}-\d{2}-\d{2}(-[\w-]+)?$/;
 
-/** The entry's id as saved (its file's name), or, while new, the one proposed. The date field
- *  holds the one wanted: when they differ, the next save moves the entry. */
+/** The entry's id as saved (its file's name), or, while new, the one proposed. When
+ *  another day is picked, the next save moves the entry there. */
 let id = root.dataset.id || '';
+/** The day picked; empty until one is. */
+let picked = '';
 let isNew = !id;
 let sha: string | null = null;
 /** The file as last read or saved, in the shape `text()` writes it: what "unsaved" is measured
@@ -30,7 +33,9 @@ let local = false;
 const pending = new Map<string, Image[]>();
 
 const pathOf = (id: string) => `posts/${id}.md`;
-const wantedId = () => idInput.value.trim() || id;
+/** The entry's own id, its -2, -3… included, unless another day is picked: then that day,
+ *  which the save numbers if it's taken. */
+const wantedId = () => (!picked || picked === dateOfId(id) ? id : picked);
 const draftKey = () => `journal:draft:${isNew ? 'new' : id}`;
 /** The whole file: frontmatter (title, date from the id unless the file gave one, the rest as
  *  it was) and the body. */
@@ -44,11 +49,15 @@ const text = () =>
   });
 const dirty = () => text() !== saved || pending.size > 0 || (!isNew && wantedId() !== id);
 
+const shortDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const longDate = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-/** With no title, an entry is headed by its date: say so where the title goes. */
-function titleHint() {
+/** The date, with the entry's -2, -3… after it, and, as an entry with no title is headed by its
+ *  date, the title's placeholder. */
+function dateHints() {
   const date = dateOfId(wantedId());
-  titleInput.placeholder = date ? longDate.format(new Date(`${date}T00:00:00Z`)) : 'Title';
+  const at = new Date(`${date}T00:00:00Z`);
+  dateBtn.textContent = `${shortDate.format(at)} ${wantedId().slice(date.length)}`.trim();
+  titleInput.placeholder = longDate.format(at);
 }
 
 function status(text: string, error = false) {
@@ -91,7 +100,6 @@ async function load() {
       id = await freeId();
     }
   }
-  idInput.value = id;
 
   const file = isNew ? null : await api.read(pathOf(id));
   if (!isNew && !file) throw new StoreError(`${pathOf(id)} is not in the repo`, 404);
@@ -105,8 +113,8 @@ async function load() {
   // As text() would write the file, so opening an entry doesn't count as changing it.
   saved = join({ ...fromFile, date: fromFile.date || dateOfId(id) });
 
-  titleHint();
-  idInput.disabled = titleInput.disabled = textarea.disabled = false;
+  dateHints();
+  dateBtn.disabled = titleInput.disabled = textarea.disabled = false;
   saveBtn.disabled = false;
   deleteBtn.hidden = isNew;
   if (isNew && !titleInput.value) titleInput.focus();
@@ -129,7 +137,6 @@ function show({ title, date, rest, body }: ReturnType<typeof split>) {
 async function save() {
   if (saving || textarea.disabled) return;
   let target = wantedId();
-  if (!ID.test(target)) return status('The date is YYYY-MM-DD, and a second that day YYYY-MM-DD-2', true);
   saving = true;
   saveBtn.disabled = true;
   status('Saving…');
@@ -141,7 +148,6 @@ async function save() {
       const free = await freeId(dateOfId(target));
       renumbered = free !== target;
       target = free;
-      idInput.value = target;
     }
     // An entry already saved, under another date: moved, in the same commit as the save.
     move = !isNew && target !== id ? { path: pathOf(id), sha: sha! } : undefined;
@@ -187,6 +193,7 @@ async function save() {
     }
   } finally {
     saving = false;
+    dateHints();
     saveBtn.disabled = false;
   }
 }
@@ -276,8 +283,9 @@ titleInput.addEventListener('keydown', (e) => {
   textarea.focus();
   textarea.setSelectionRange(0, 0);
 });
-idInput.addEventListener('input', () => {
-  titleHint();
+calendar(root.querySelector('.calendar')!, dateBtn, today, () => dateOfId(wantedId()), (day) => {
+  picked = day;
+  dateHints();
   keepDraft();
 });
 
