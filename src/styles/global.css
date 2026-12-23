@@ -206,7 +206,7 @@ main { padding-bottom: 5rem; }
   border-bottom: 1px solid var(--line);
   font: 0.875rem var(--sans);
 }
-.editor-bar .date { padding: 0.35rem 0; border: 0; background: none; font-weight: 600; }
+.editor-bar .date { margin-right: auto; padding: 0.35rem 0; border: 0; background: none; font-weight: 600; }
 .editor-bar .date:not(:disabled):hover { color: var(--accent); }
 
 .calendar {
@@ -227,8 +227,29 @@ main { padding-bottom: 5rem; }
 .calendar button:not([aria-pressed]):hover { background: var(--card); }
 .calendar [aria-current] { color: var(--accent); font-weight: 600; }
 .calendar [aria-pressed='true'] { background: var(--ink); color: var(--bg); }
-.editor-bar .status { flex: 1; color: var(--muted); min-width: 8rem; }
-.editor-bar .status.error { color: #c0392b; }
+
+/* What the editor has to say: a toast, there only while it has text. It floats at the
+   top of the window, clear of the title; a click dismisses it. */
+.editor .status {
+  position: fixed;
+  top: calc(1rem + env(safe-area-inset-top));
+  inset-inline: 0;
+  width: fit-content;
+  max-width: min(24rem, 100vw - 2rem);
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+  font: 0.8125rem/1.45 var(--sans);
+}
+.editor .status:not(:empty) {
+  padding: 0.7rem 1.1rem;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--bg);
+  cursor: pointer;
+  animation: toast 0.2s ease-out;
+}
+.editor .status.error:not(:empty) { background: #c0392b; color: #fff; }
+@keyframes toast { from { opacity: 0; } }
 
 button, .button {
   font: 0.875rem var(--sans);

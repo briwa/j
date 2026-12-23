@@ -60,9 +60,14 @@ function dateHints() {
   titleInput.placeholder = longDate.format(at);
 }
 
+let statusTimer: ReturnType<typeof setTimeout>;
+/** Says it in the toast. What's under way (it ends in "…") and errors stay until the next
+ *  message; the rest goes by itself. A click dismisses any. */
 function status(text: string, error = false) {
+  clearTimeout(statusTimer);
   statusEl.textContent = text;
   statusEl.classList.toggle('error', error);
+  if (text && !error && !text.endsWith('…')) statusTimer = setTimeout(() => status(''), 4000);
 }
 
 function today() {
@@ -174,8 +179,8 @@ async function save() {
     // Its page here isn't built yet (or, moved, is gone): this address opens it meanwhile.
     if (wasNew || move) history.replaceState(null, '', `/posts/new?id=${id}`);
     if (dirty()) localStorage.setItem(draftKey(), text());
-    const where = renumbered ? ` as ${id}, since that day already had an entry` : '';
-    status(local ? `Saved${where}` : `Committed${where} · on the site after the next deploy`);
+    const where = renumbered ? ` as ${id}: that day was taken` : '';
+    status(local ? `Saved${where}` : `Committed${where}`);
   } catch (e) {
     if (e instanceof StoreError && e.status === 409) {
       status(
@@ -230,7 +235,7 @@ async function addImage(file: File) {
       ...(thumb ? [{ path: `public/${name}.thumb.${ext}`, data: toBase64(thumb) }] : []),
     ]);
     replace(placeholder, `![](${url})`);
-    status(`${pending.size} image${pending.size > 1 ? 's' : ''} to go up with the next save`);
+    status(`${pending.size} image${pending.size > 1 ? 's' : ''} added: save to upload`);
   } catch (e) {
     replace(placeholder, '');
     status(`Image not added: ${(e as Error).message}`, true);
@@ -313,6 +318,7 @@ fileInput.addEventListener('change', () => {
   fileInput.value = '';
 });
 
+statusEl.addEventListener('click', () => status(''));
 saveBtn.addEventListener('click', save);
 deleteBtn.addEventListener('click', remove);
 document.addEventListener('keydown', (e) => {

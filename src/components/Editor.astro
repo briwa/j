@@ -22,7 +22,6 @@ const { id } = Astro.props;
         <div class="week" aria-hidden="true">{[...'MTWTFSS'].map((d) => <span>{d}</span>)}</div>
         <div class="days"></div>
       </div>
-      <span class="status" role="status">Loading…</span>
       <button type="button" class="icon-button" data-image title="Add images (or paste / drop them into the text)" aria-label="Add images">
         <Icon name="image" />
       </button>
@@ -33,11 +32,11 @@ const { id } = Astro.props;
       <button type="button" class="icon-button primary" data-save disabled title="Save (⌘S)" aria-label="Save">
         <Icon name="save" />
       </button>
+      <div class="status" role="status">Loading…</div>
     </div>
 
     <input class="title" type="text" placeholder="Title" aria-label="Title" spellcheck="true" autocomplete="off" disabled />
     <textarea spellcheck="true" placeholder="Write…" aria-label="Text" disabled></textarea>
-
   </div>
 </Base>
 
