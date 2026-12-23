@@ -1,6 +1,6 @@
 # Journal
 
-A daily journal, built with Astro and nothing else. Static output, so any static host works (e.g. Cloudflare Pages building on every push).
+A daily journal, built with Astro, plus CodeMirror for the editor. Static output, so any static host works (e.g. Cloudflare Pages building on every push).
 
 ## Using it
 
@@ -46,7 +46,7 @@ Images live in `public/uploads/YYYY/MM/<name>-<hash>.<ext>`, and each has a `.th
 
 ## Editor
 
-It's a plain textarea holding the whole file, frontmatter included. ⌘S saves. Paste, drop or pick images: they're resized to 2000px with EXIF (location included) removed, written in as `![](/uploads/…)`, and uploaded with the next save. Unsaved text is kept as a draft in localStorage. Images aren't, so reloading before a save drops them.
+The text is raw markdown in [CodeMirror](https://codemirror.net), with each image shown in place of its `![](…)`. Click an image to get at its markdown. ⌘S saves. Paste, drop or pick images: they're resized to 2000px with EXIF (location included) removed, written in as `![](/uploads/…)`, and uploaded with the next save. Unsaved text is kept as a draft in localStorage. Images aren't, so reloading before a save drops them.
 
 The page only ever talks to `/api` (`worker/api.js`). Where saves go:
 

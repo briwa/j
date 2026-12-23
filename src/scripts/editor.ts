@@ -2,10 +2,10 @@ import { calendar } from './calendar';
 import { dateOfId, join, split } from './frontmatter';
 import { baseName, prepareImage, shortHash } from './image';
 import { api, StoreError, toBase64, type Image } from './store';
+import { imageFiles, textField } from './text';
 
 const root = document.querySelector<HTMLElement>('[data-editor]')!;
 const titleInput = root.querySelector<HTMLInputElement>('input.title')!;
-const textarea = root.querySelector('textarea')!;
 const statusEl = root.querySelector<HTMLElement>('.status')!;
 const dateBtn = root.querySelector<HTMLButtonElement>('button.date')!;
 const saveBtn = root.querySelector<HTMLButtonElement>('[data-save]')!;
@@ -31,6 +31,17 @@ let saving = false;
 let local = false;
 /** Images added since the last save, by their URL in the text: they go up with the next save. */
 const pending = new Map<string, Image[]>();
+/** Every image added here, by the same URL, to show it from memory. Kept after a save too: the
+ *  deployed site only has the file once it's built again. */
+const previews = new Map<string, string>();
+
+const field = textField(root.querySelector<HTMLElement>('.text')!, {
+  srcOf: (url) => previews.get(url) ?? url,
+  onChange: () => keepDraft(),
+  onImages: (files) => files.forEach(addImage),
+});
+/** Whether the entry is loaded, and so can be saved. */
+let ready = false;
 
 const pathOf = (id: string) => `posts/${id}.md`;
 /** The entry's own id, its -2, -3… included, unless another day is picked: then that day,
@@ -45,7 +56,7 @@ const text = () =>
     // A date of the file's own stays only while the entry stays where it is.
     date: (wantedId() === id && kept.date) || dateOfId(wantedId()),
     rest: kept.rest,
-    body: textarea.value,
+    body: field.value,
   });
 const dirty = () => text() !== saved || pending.size > 0 || (!isNew && wantedId() !== id);
 
@@ -119,14 +130,12 @@ async function load() {
   saved = join({ ...fromFile, date: fromFile.date || dateOfId(id) });
 
   dateHints();
-  dateBtn.disabled = titleInput.disabled = textarea.disabled = false;
+  dateBtn.disabled = titleInput.disabled = false;
+  ready = true;
   saveBtn.disabled = false;
   deleteBtn.hidden = isNew;
   if (isNew && !titleInput.value) titleInput.focus();
-  else {
-    textarea.focus();
-    textarea.setSelectionRange(textarea.value.length, textarea.value.length);
-  }
+  else field.focus('end');
   status(draft !== null && dirty() ? 'Restored an unsaved draft' : '');
 }
 
@@ -134,13 +143,13 @@ function show({ title, date, rest, body }: ReturnType<typeof split>) {
   titleInput.value = title;
   // An entry's own date is kept; one that is just its id's is left to follow the id.
   kept = { date: date && date !== dateOfId(id) ? date : '', rest };
-  textarea.value = body;
+  field.open(body);
 }
 
 // --- Save / delete ----------------------------------------------------------
 
 async function save() {
-  if (saving || textarea.disabled) return;
+  if (saving || !ready) return;
   let target = wantedId();
   saving = true;
   saveBtn.disabled = true;
@@ -180,7 +189,7 @@ async function save() {
     if (wasNew || move) history.replaceState(null, '', `/posts/new?id=${id}`);
     if (dirty()) localStorage.setItem(draftKey(), text());
     const where = renumbered ? ` as ${id}: that day was taken` : '';
-    status(local ? `Saved${where}` : `Committed${where}`);
+    status(local ? `Saved${where}.` : `Committed${where}. It'll be on the site once it's rebuilt.`);
   } catch (e) {
     if (e instanceof StoreError && e.status === 409) {
       status(
@@ -224,7 +233,7 @@ async function remove() {
 async function addImage(file: File) {
   const token = Math.random().toString(36).slice(2, 8);
   const placeholder = `![Preparing ${file.name} ${token}…]()`;
-  insert(placeholder);
+  field.insert(placeholder);
   try {
     const { full, thumb, ext } = await prepareImage(file);
     const [, y, m] = id.match(/^(\d{4})-(\d{2})/) ?? today().match(/^(\d{4})-(\d{2})/)!;
@@ -234,29 +243,14 @@ async function addImage(file: File) {
       { path: `public/${name}.${ext}`, data: toBase64(full) },
       ...(thumb ? [{ path: `public/${name}.thumb.${ext}`, data: toBase64(thumb) }] : []),
     ]);
-    replace(placeholder, `![](${url})`);
+    if (!previews.has(url)) previews.set(url, URL.createObjectURL(new Blob([full as BlobPart], { type: ext === 'jpg' ? 'image/jpeg' : `image/${ext}` })));
+    field.replace(placeholder, `![](${url})`);
     status(`${pending.size} image${pending.size > 1 ? 's' : ''} added: save to upload`);
   } catch (e) {
-    replace(placeholder, '');
+    field.replace(placeholder, '');
     status(`Image not added: ${(e as Error).message}`, true);
   }
 }
-
-function insert(text: string) {
-  const { selectionStart: s, selectionEnd: e, value } = textarea;
-  const before = s > 0 && value[s - 1] !== '\n' ? '\n\n' : '';
-  textarea.setRangeText(`${before}${text}\n\n`, s, e, 'end');
-  textarea.dispatchEvent(new Event('input'));
-}
-
-function replace(placeholder: string, text: string) {
-  const at = textarea.value.indexOf(placeholder);
-  if (at < 0) return;
-  textarea.setRangeText(text, at, at + placeholder.length, 'preserve');
-  textarea.dispatchEvent(new Event('input'));
-}
-
-const images = (files: FileList | null | undefined) => [...(files ?? [])].filter((f) => f.type.startsWith('image/'));
 
 // --- Wiring -----------------------------------------------------------------
 
@@ -268,25 +262,12 @@ function keepDraft() {
     else localStorage.removeItem(draftKey());
   }, 300);
 }
-textarea.addEventListener('input', keepDraft);
-
-// Typing at the end, keep the line being written at least a third of the window above its
-// bottom: the textarea grows with its text, and the page alone would only scroll once the
-// caret reached the very edge.
-textarea.addEventListener('input', () => {
-  if (textarea.selectionEnd < textarea.value.length - 1) return;
-  const pad = parseFloat(getComputedStyle(textarea).paddingBottom) || 0;
-  const lastLine = textarea.getBoundingClientRect().bottom - pad;
-  const limit = window.innerHeight * (2 / 3);
-  if (lastLine > limit) window.scrollBy({ top: lastLine - limit });
-});
 titleInput.addEventListener('input', keepDraft);
 // Enter in the title goes on to the text.
 titleInput.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' || e.isComposing) return;
   e.preventDefault();
-  textarea.focus();
-  textarea.setSelectionRange(0, 0);
+  field.focus('start');
 });
 calendar(root.querySelector('.calendar')!, dateBtn, today, () => dateOfId(wantedId()), (day) => {
   picked = day;
@@ -294,27 +275,9 @@ calendar(root.querySelector('.calendar')!, dateBtn, today, () => dateOfId(wanted
   keepDraft();
 });
 
-textarea.addEventListener('paste', (e) => {
-  const files = images(e.clipboardData?.files);
-  if (!files.length) return;
-  e.preventDefault();
-  files.forEach(addImage);
-});
-textarea.addEventListener('dragover', (e) => {
-  e.preventDefault();
-  textarea.classList.add('dragging');
-});
-textarea.addEventListener('dragleave', () => textarea.classList.remove('dragging'));
-textarea.addEventListener('drop', (e) => {
-  textarea.classList.remove('dragging');
-  const files = images(e.dataTransfer?.files);
-  if (!files.length) return;
-  e.preventDefault();
-  files.forEach(addImage);
-});
 imageBtn.addEventListener('click', () => fileInput.click());
 fileInput.addEventListener('change', () => {
-  images(fileInput.files).forEach(addImage);
+  imageFiles(fileInput.files).forEach(addImage);
   fileInput.value = '';
 });
 
