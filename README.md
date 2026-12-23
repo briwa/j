@@ -19,7 +19,15 @@ The name in the header and the browser tab is `j`. To change it, set `SITE_NAME`
 
 ## Read-only
 
-Set `READONLY=1` where the site is built, the same way as `SITE_NAME`, to leave the editor out: no New, Edit or Sign out, and no edit pages. It only changes what gets built, so deploy such a site without the Worker. The `demo` branch does this with sample entries: `READONLY=1 npm run build`, then `npx wrangler deploy -c wrangler.demo.jsonc`.
+Set `READONLY=1` where the site is built, the same way as `SITE_NAME`, to leave the editor out: no New, Edit or Sign out, and no edit pages. It only changes what gets built, so deploy such a site without the Worker.
+
+The `demo` branch is `main` plus sample entries, for a public demo on Cloudflare Pages:
+
+- Production branch `demo`, with preview deployments off
+- Build command `npm run build`, output directory `dist`
+- Environment variable `READONLY=1`, and `SITE_NAME` if you want one
+
+To update it, merge `main` into `demo` and push. Never merge `demo` into `main`: the sample entries would come along.
 
 ## Pages
 
