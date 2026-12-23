@@ -3,6 +3,7 @@ import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Icon from '../../components/Icon.astro';
 import { getPosts, longDate } from '../../lib/posts';
+import { READONLY } from '../../lib/readonly';
 
 export async function getStaticPaths() {
   const posts = await getPosts();
@@ -27,9 +28,11 @@ const label = (p: typeof post) => p.title ?? longDate(p.date);
       <h1 data-pagefind-meta="title">{post.title ?? date}</h1>
       <p class="ui muted">
         {post.title && date}
-        <a class="actions" href={`/posts/${post.id}/edit`} title="Edit (e)" aria-label="Edit" data-pagefind-ignore>
-          <Icon name="pen" />
-        </a>
+        {!READONLY && (
+          <a class="actions" href={`/posts/${post.id}/edit`} title="Edit (e)" aria-label="Edit" data-pagefind-ignore>
+            <Icon name="pen" />
+          </a>
+        )}
       </p>
     </header>
     <div class="prose">

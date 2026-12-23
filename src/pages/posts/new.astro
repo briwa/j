@@ -1,6 +1,17 @@
 ---
+import Base from '../../layouts/Base.astro';
 import Editor from '../../components/Editor.astro';
+import { READONLY } from '../../lib/readonly';
 ---
 
 <!-- Also /posts/new?id=… for an entry saved here but not built yet. -->
-<Editor />
+{READONLY ? (
+  <Base title="Read-only">
+    <p class="empty">
+      This site is read-only.<br />
+      <a href="/">Back to the journal</a>
+    </p>
+  </Base>
+) : (
+  <Editor />
+)}

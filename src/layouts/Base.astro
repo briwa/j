@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
 import Search from '../components/Search.astro';
+import { READONLY } from '../lib/readonly';
 
 interface Props {
   title?: string;
@@ -10,14 +11,14 @@ interface Props {
 const { title, wide = false } = Astro.props;
 // Set SITE_NAME in .env, or in the build's environment, to change it.
 const siteName = import.meta.env.SITE_NAME || 'j';
-// Cloudflare Access's own sign-out. In dev there's no sign-in, so nothing to sign out of.
-const signOut = !import.meta.env.DEV;
+// Cloudflare Access's own sign-out. In dev, or read-only, there's no sign-in, so nothing to sign out of.
+const signOut = !import.meta.env.DEV && !READONLY;
 
 const here = Astro.url.pathname.replace(/\/$/, '') || '/';
 const nav = [
   { href: '/archive', label: 'Archive', icon: 'archive' },
   { href: '/random', label: 'Random entry', icon: 'dice' },
-  { href: '/posts/new', label: 'New entry', icon: 'file' },
+  ...(READONLY ? [] : [{ href: '/posts/new', label: 'New entry', icon: 'file' } as const]),
 ] as const;
 ---
 

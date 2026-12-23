@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Gallery from '../components/Gallery.astro';
 import { getPosts, PAGE_SIZE } from '../lib/posts';
+import { READONLY } from '../lib/readonly';
 
 const all = await getPosts();
 const pages = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
@@ -12,7 +13,7 @@ const pages = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
     <Gallery posts={all.slice(0, PAGE_SIZE)} all={all} page={1} pages={pages} />
   ) : (
     <p class="empty">
-      No entries yet. <a href="/posts/new">Write the first one.</a>
+      No entries yet. {!READONLY && <a href="/posts/new">Write the first one.</a>}
     </p>
   )}
 </Base>

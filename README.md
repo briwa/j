@@ -17,6 +17,10 @@ Point `GITHUB_REPO` in `wrangler.jsonc` at that private repo, and deploy from it
 
 The name in the header and the browser tab is `j`. To change it, set `SITE_NAME` where the site is built: in `.env` locally (`SITE_NAME="My journal"`), and as a build variable in Workers Builds when deployed.
 
+## Read-only
+
+Set `READONLY=1` where the site is built, the same way as `SITE_NAME`, to leave the editor out: no New, Edit or Sign out, and no edit pages. It only changes what gets built, so deploy such a site without the Worker. The `demo` branch does this with sample entries: `READONLY=1 npm run build`, then `npx wrangler deploy -c wrangler.demo.jsonc`.
+
 ## Pages
 
 - `/`: entries as a gallery, newest first, one section per month. It loads more as you scroll (`/page/2`, `/page/3`… without JS).
