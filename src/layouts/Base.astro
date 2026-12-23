@@ -53,6 +53,20 @@ const nav = [
     <main class:list={{ wide }}>
       <slot />
     </main>
+    <button type="button" class="to-top" data-to-top hidden title="Back to top" aria-label="Back to top">
+      <Icon name="up" />
+    </button>
     <Search />
+    <script>
+      // Back to top: there after a little scrolling.
+      const toTop = document.querySelector<HTMLButtonElement>('[data-to-top]')!;
+      const update = () => { toTop.hidden = window.scrollY < 100; };
+      window.addEventListener('scroll', update, { passive: true });
+      update();
+      toTop.addEventListener('click', () => {
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
+      });
+    </script>
   </body>
 </html>

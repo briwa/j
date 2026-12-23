@@ -72,6 +72,29 @@ header.site nav a[aria-current='page'] { color: var(--ink); background: var(--ca
 
 main { padding-bottom: 5rem; }
 
+/* Just outside the text's right edge (half of main's width, the button's and a gap), in the upper
+   third of the window, where one reads; or in the window's corner where there's no room for that. */
+.to-top {
+  --half: 20rem;
+  position: fixed;
+  right: max(1rem + env(safe-area-inset-right), 50% - var(--half) - 3.5rem);
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--muted);
+}
+main.wide ~ .to-top { --half: 34rem; }
+@media (min-width: 49rem) { main:not(.wide) ~ .to-top { top: 30%; bottom: auto; } }
+@media (min-width: 77rem) { main.wide ~ .to-top { top: 30%; bottom: auto; } }
+.to-top:hover { color: var(--ink); }
+.to-top[hidden] { display: none; }
+
 .muted { color: var(--muted); }
 .ui { font-family: var(--sans); font-size: 0.875rem; }
 
